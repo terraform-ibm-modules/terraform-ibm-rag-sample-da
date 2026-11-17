@@ -193,7 +193,7 @@ func TestRunBankingSolutions(t *testing.T) {
 		assert.True(t, existErr == nil, "Init and Apply of temp existing resource failed")
 	} else {
 		// ------------------------------------------------------------------------------------
-		// Deploy RAG DA passing in existing cluster, ES, watson assistance ID and watson discovery ID.
+		// Deploy RAG DA passing in existing cluster, ES, watsonx Orchestrate CRN and watson discovery CRN.
 		// ------------------------------------------------------------------------------------
 
 		options := setupOptions(t, prefix, existingTerraformOptions)
@@ -256,7 +256,7 @@ func TestRunUpgradeExample(t *testing.T) {
 		assert.True(t, existErr == nil, "Init and Apply of temp existing resource failed")
 	} else {
 		// ------------------------------------------------------------------------------------
-		// Deploy RAG DA passing in existing cluster, ES, watson assistance ID and watson discovery ID.
+		// Deploy RAG DA passing in existing cluster, ES, watsonx Orchestrate CRN and watson discovery CRN.
 		// ------------------------------------------------------------------------------------
 		options := setupOptions(t, prefix, existingTerraformOptions)
 
