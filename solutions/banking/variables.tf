@@ -101,7 +101,7 @@ variable "watsonx_orchestrate_instance_crn" {
       var.watsonx_orchestrate_instance_crn == null,
       can(regex("^crn:v\\d+:[^:]*:[^:]*:watsonx-orchestrate:[^:]*:[^:]*:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}::$", var.watsonx_orchestrate_instance_crn))
     ])
-    error_message = "The value provided for 'watsonx_orchestrate_instance_crn' is not valid. The CRN must refer to a watsonx Orchestrate service instance. Learn more: https://cloud.ibm.com/apidocs/watsonx-orchestrate"
+    error_message = "The value provided for 'watsonx_orchestrate_instance_crn' is not valid. The CRN must refer to a watsonx Orchestrate service instance. [Learn more](https://cloud.ibm.com/apidocs/watsonx-orchestrate)"
   }
 }
 

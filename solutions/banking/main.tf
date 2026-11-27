@@ -321,6 +321,39 @@ removed {
   }
 }
 
+# The Assistant pipeline properties are replaced by Orchestrate pipeline properties.
+# The moved blocks below let Terraform update the existing CI/CD properties in place
+# (instead of destroying and recreating them) when upgrading from an older state.
+moved {
+  from = ibm_cd_tekton_pipeline_property.watsonx_assistant_id_pipeline_property_ci
+  to   = ibm_cd_tekton_pipeline_property.watsonx_orchestrate_id_pipeline_property_ci[0]
+}
+
+moved {
+  from = ibm_cd_tekton_pipeline_property.watsonx_assistant_id_pipeline_property_cd
+  to   = ibm_cd_tekton_pipeline_property.watsonx_orchestrate_id_pipeline_property_cd[0]
+}
+
+moved {
+  from = ibm_cd_tekton_pipeline_property.watsonx_assistant_region_pipeline_property_ci
+  to   = ibm_cd_tekton_pipeline_property.watsonx_orchestrate_region_pipeline_property_ci[0]
+}
+
+moved {
+  from = ibm_cd_tekton_pipeline_property.watsonx_assistant_region_pipeline_property_cd
+  to   = ibm_cd_tekton_pipeline_property.watsonx_orchestrate_region_pipeline_property_cd[0]
+}
+
+moved {
+  from = ibm_cd_tekton_pipeline_property.watsonx_assistant_integration_id_pipeline_property_ci
+  to   = ibm_cd_tekton_pipeline_property.watsonx_orchestrate_integration_id_pipeline_property_ci[0]
+}
+
+moved {
+  from = ibm_cd_tekton_pipeline_property.watsonx_assistant_integration_id_pipeline_property_cd
+  to   = ibm_cd_tekton_pipeline_property.watsonx_orchestrate_integration_id_pipeline_property_cd[0]
+}
+
 ### Make all pipeline properties dependent on CD instance
 ### to avoid errors when the toolchains are out of grace period
 
