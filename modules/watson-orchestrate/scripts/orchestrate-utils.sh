@@ -466,9 +466,10 @@ function remove_unused_knowledge_base() {
     CONNECTION_APP_ID=""
 }
 
-# Deletes without failing, used to clean up after an error
+# Deletes without failing, used to clean up after an error. An unexpected HTTP response (for example 403 or 500)
+# is reported as a failure, the same as in delete_by_id.
 function try_delete() {
-    if (api DELETE "$1") > /dev/null 2>&1; then
+    if (delete_by_id "$1") > /dev/null 2>&1; then
         echo "Removed $1" >&2
     else
         echo "Warning: unable to remove $1, remove it manually" >&2

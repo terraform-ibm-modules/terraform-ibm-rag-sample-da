@@ -37,25 +37,44 @@ Previous releases uploaded the sample documents without a marker and with random
 
 When the DA is applied after the upgrade, the sample documents are uploaded again with the marker. The index then holds both copies of the sample FAQs, and the knowledge base can return both. To remove the old copies, run this one-time procedure after the upgrade.
 
-1. Set the connection details. Use the Elastic service credentials (for example `wxasst_db_user`), the CA certificate of the instance and the index name (the `elastic_index_name` input in lower case, with the `prefix` and a hyphen in front of it when a prefix is set). Keep the credentials out of your shell history, for example by reading them from a protected file or a vault.
-2. List the documents that have no marker, and check that they are the ones to remove. Only continue when every document returned is an old sample FAQ:
+1. Set the connection details and a helper that calls Elasticsearch. Use the Elastic service credentials (for example `wxasst_db_user`), the CA certificate of the instance and the index name (the `elastic_index_name` input in lower case, with the `prefix` and a hyphen in front of it when a prefix is set). The password is read without being shown or stored in the shell history (the prompt does not echo what you type):
 
    ```bash
-   curl --cacert ca.pem --user "$ELASTIC_USERNAME" \
-     -H 'Content-Type: application/json' \
-     "$ELASTIC_URL/$ELASTIC_INDEX_NAME/_search?size=200" \
-     -d '{"query": {"bool": {"must_not": [{"exists": {"field": "managed_by"}}]}}, "_source": ["source", "title"]}'
+   export ELASTIC_URL="https://<elastic-host>:<port>" ELASTIC_USERNAME="wxasst_db_user" ELASTIC_INDEX_NAME="<index-name>"
+   read -rs ELASTIC_PASSWORD
+   es() { curl -sS --cacert ca.pem --config <(printf 'user = "%s:%s"\n' "$ELASTIC_USERNAME" "$ELASTIC_PASSWORD") -H 'Content-Type: application/json' "$@"; }
    ```
 
-3. Remove them, restricting the request to the unmarked documents that you checked in the previous step. To keep documents of your own, add a condition to the query (for example a `terms` filter on the sample `source` values `FAQ-*` that you reviewed):
+2. List all the documents that have no marker and save them to a file for review. The request returns one page at a time, so the loop reads every page until there are no more results:
 
    ```bash
-   curl --cacert ca.pem --user "$ELASTIC_USERNAME" -X POST \
-     -H 'Content-Type: application/json' \
-     "$ELASTIC_URL/$ELASTIC_INDEX_NAME/_delete_by_query?conflicts=proceed&refresh=true" \
-     -d '{"query": {"bool": {"must_not": [{"exists": {"field": "managed_by"}}]}}}'
+   : > legacy-docs.tsv
+   from=0
+   while :; do
+     page=$(es "$ELASTIC_URL/$ELASTIC_INDEX_NAME/_search" -d "{\"from\": $from, \"size\": 100, \"sort\": [\"_doc\"], \"_source\": [\"source\", \"title\"], \"query\": {\"bool\": {\"must_not\": [{\"exists\": {\"field\": \"managed_by\"}}]}}}")
+     n=$(jq '.hits.hits | length' <<< "$page")
+     [ "$n" -gt 0 ] || break
+     jq -r '.hits.hits[] | [._id, ._source.source, ._source.title] | @tsv' <<< "$page" >> legacy-docs.tsv
+     from=$((from + n))
+   done
+   wc -l legacy-docs.tsv
    ```
 
-   Run step 3 only when step 2 listed nothing but old sample FAQs. Otherwise narrow the query so that it matches only those documents.
+   A search can return at most 10,000 documents this way (the `index.max_result_window` setting). If the index has more unmarked documents, delete the old sample documents in several rounds, or use a point in time with `search_after` instead.
+
+3. Review `legacy-docs.tsv`. Each line is the ID, the `source` and the `title` of one document. Remove every line of a document that you want to keep, so that only the old sample FAQs (for example `FAQ-5`) remain. Check the number of lines against the number of unmarked documents that Elasticsearch reports:
+
+   ```bash
+   es "$ELASTIC_URL/$ELASTIC_INDEX_NAME/_count" -d '{"query": {"bool": {"must_not": [{"exists": {"field": "managed_by"}}]}}}'
+   ```
+
+4. Delete exactly the documents that are left in the file. The request uses the document IDs from the file, and it never matches a document that has the marker:
+
+   ```bash
+   jq -Rn '[inputs | split("\t")[0]] | {query: {bool: {filter: [{ids: {values: .}}], must_not: [{exists: {field: "managed_by"}}]}}}' < legacy-docs.tsv \
+     | es -X POST "$ELASTIC_URL/$ELASTIC_INDEX_NAME/_delete_by_query?conflicts=proceed&refresh=true" --data-binary @-
+   ```
+
+   The response has the number of deleted documents (`deleted`). It must be the number of lines in `legacy-docs.tsv`. When you are done, remove the file and unset the password with `rm legacy-docs.tsv; unset ELASTIC_PASSWORD`.
 
 Alternatively, delete the index and apply the DA again, which creates the index and uploads the marked documents. Do this only if the index holds nothing but the sample data.
