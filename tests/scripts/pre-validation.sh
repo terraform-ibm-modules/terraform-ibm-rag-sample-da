@@ -36,6 +36,7 @@ TF_VARS_FILE="terraform.tfvars"
   ci_pipeline_id_var_name="ci_pipeline_id"
   cd_pipeline_id_var_name="cd_pipeline_id"
   watsonx_orchestrate_instance_crn_var_name="watsonx_orchestrate_instance_crn"
+  elastic_instance_crn_var_name="elastic_instance_crn"
   watson_discovery_instance_crn_var_name="watson_discovery_instance_crn"
   watsonx_machine_learning_instance_crn_var_name="watsonx_machine_learning_instance_crn"
   use_existing_resource_group_var_name="use_existing_resource_group"
@@ -49,6 +50,7 @@ TF_VARS_FILE="terraform.tfvars"
   ci_pipeline_id_value=$(terraform output -state=terraform.tfstate -raw ci_pipeline_id)
   cd_pipeline_id_value=$(terraform output -state=terraform.tfstate -raw cd_pipeline_id)
   watsonx_orchestrate_instance_crn_value=$(terraform output -state=terraform.tfstate -raw watsonx_orchestrate_instance_crn)
+  elastic_instance_crn_value=$(terraform output -state=terraform.tfstate -raw elasticsearch_crn)
   watson_discovery_instance_crn_value=$(terraform output -state=terraform.tfstate -raw watson_discovery_instance_crn)
   watsonx_machine_learning_instance_crn_value=$(terraform output -state=terraform.tfstate -raw watsonx_machine_learning_instance_crn)
   secrets_manager_instance_crn_value="${SECRETS_MANAGER_CRN}"
@@ -73,6 +75,8 @@ TF_VARS_FILE="terraform.tfvars"
         --arg cd_pipeline_id_value "${cd_pipeline_id_value}" \
         --arg watsonx_orchestrate_instance_crn_var_name "${watsonx_orchestrate_instance_crn_var_name}" \
         --arg watsonx_orchestrate_instance_crn_value "${watsonx_orchestrate_instance_crn_value}" \
+        --arg elastic_instance_crn_var_name "${elastic_instance_crn_var_name}" \
+        --arg elastic_instance_crn_value "${elastic_instance_crn_value}" \
         --arg watson_discovery_instance_crn_var_name "${watson_discovery_instance_crn_var_name}" \
         --arg watson_discovery_instance_crn_value "${watson_discovery_instance_crn_value}" \
         --arg watsonx_machine_learning_instance_crn_var_name "${watsonx_machine_learning_instance_crn_var_name}" \
@@ -94,6 +98,7 @@ TF_VARS_FILE="terraform.tfvars"
           ($ci_pipeline_id_var_name): $ci_pipeline_id_value,
           ($cd_pipeline_id_var_name): $cd_pipeline_id_value,
           ($watsonx_orchestrate_instance_crn_var_name): $watsonx_orchestrate_instance_crn_value,
+          ($elastic_instance_crn_var_name): $elastic_instance_crn_value,
           ($watson_discovery_instance_crn_var_name): $watson_discovery_instance_crn_value,
           ($watsonx_machine_learning_instance_crn_var_name): $watsonx_machine_learning_instance_crn_value,
           ($use_existing_resource_group_var_name): $use_existing_resource_group_value,

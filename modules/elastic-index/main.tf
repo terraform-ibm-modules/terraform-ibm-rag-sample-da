@@ -7,9 +7,13 @@ locals {
 resource "elasticstack_elasticsearch_index" "sample_index" {
   name                = var.elastic_index_name
   deletion_protection = false
-  mappings = jsonencode({ properties = {
-    for key, value in jsondecode(var.elastic_index_mapping) : value => { fields = { keyword = { ignore_above = 256, type = "keyword" } }, type = "text" }
-  } })
+  mappings = jsonencode({ properties = merge(
+    {
+      for key, value in jsondecode(var.elastic_index_mapping) : value => { fields = { keyword = { ignore_above = 256, type = "keyword" } }, type = "text" }
+    },
+    # Marks the sample documents uploaded by this module, so that only these are counted and deleted
+    { managed_by = { type = "keyword" } }
+  ) })
 }
 
 ## Upload sample data entries

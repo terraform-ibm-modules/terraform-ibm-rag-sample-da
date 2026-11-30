@@ -20,6 +20,8 @@ This file replaces `watsonx.Assistant/elastic-search-skill.json`. The Elasticsea
 
 Sample FAQ data uploaded to the index when `elastic_upload_sample_data = true` (default). Each entry has `source` (FAQ identifier, for example `FAQ-5`), `title` (question) and `text` (answer).
 
+The module adds a `managed_by` field to every uploaded document and uses a deterministic ID (`rag-sample-da-<position>`), so that uploading the data again replaces the documents instead of duplicating them. The number of documents reported by the DA, and the documents removed when the sample data is removed, only include the documents with this marker. Documents added to the index by other means are not counted and not deleted. When upgrading from a release that uploaded the sample data without the marker, the old copies of the sample entries are replaced.
+
 ### `bank-loan-faqs.csv`
 
 The same data in CSV format. Not used by Terraform. It can be converted to JSON with the `csvtojson` tool:

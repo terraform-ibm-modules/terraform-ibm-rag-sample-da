@@ -93,14 +93,11 @@ variable "inventory_repo_url" {
 }
 
 variable "watsonx_orchestrate_instance_crn" {
-  description = "Cloud Resource Name (CRN) of the watsonx Orchestrate service instance. If provided, the Orchestrate instance CRN and region are set as pipeline properties. Together with `elastic_instance_crn`, an agent that answers from the Elastic index is created in the instance."
+  description = "Cloud Resource Name (CRN) of the watsonx Orchestrate service instance. An agent is created in the instance, with a knowledge base on the Elastic index when `elastic_instance_crn` is provided."
   type        = string
-  default     = null
+  nullable    = false
   validation {
-    condition = anytrue([
-      var.watsonx_orchestrate_instance_crn == null,
-      can(regex("^crn:v\\d+:[^:]*:[^:]*:watsonx-orchestrate:[^:]*:[^:]*:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}::$", var.watsonx_orchestrate_instance_crn))
-    ])
+    condition     = can(regex("^crn:v\\d+:[^:]*:[^:]*:watsonx-orchestrate:[^:]*:[^:]*:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}::$", var.watsonx_orchestrate_instance_crn))
     error_message = "The value provided for 'watsonx_orchestrate_instance_crn' is not valid. The CRN must refer to a watsonx Orchestrate service instance."
   }
 }

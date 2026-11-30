@@ -3,7 +3,6 @@
 ##############################################################################
 
 module "watsonx_orchestrate_crn_parser" {
-  count   = var.watsonx_orchestrate_instance_crn != null ? 1 : 0
   source  = "terraform-ibm-modules/common-utilities/ibm//modules/crn-parser"
   version = "1.9.0"
   crn     = var.watsonx_orchestrate_instance_crn
@@ -40,9 +39,9 @@ data "ibm_resource_instance" "watsonx_ml_instance" {
 
 locals {
   # Parsed CRN values
-  watsonx_orchestrate_instance_guid       = var.watsonx_orchestrate_instance_crn != null ? module.watsonx_orchestrate_crn_parser[0].service_instance : null
-  watsonx_orchestrate_instance_region     = var.watsonx_orchestrate_instance_crn != null ? module.watsonx_orchestrate_crn_parser[0].region : null
-  watsonx_orchestrate_instance_account_id = var.watsonx_orchestrate_instance_crn != null ? module.watsonx_orchestrate_crn_parser[0].account_id : null
+  watsonx_orchestrate_instance_guid       = module.watsonx_orchestrate_crn_parser.service_instance
+  watsonx_orchestrate_instance_region     = module.watsonx_orchestrate_crn_parser.region
+  watsonx_orchestrate_instance_account_id = module.watsonx_orchestrate_crn_parser.account_id
   watson_discovery_instance_guid          = var.watson_discovery_instance_crn != null ? module.watson_discovery_crn_parser[0].service_instance : null
   watson_discovery_region                 = var.watson_discovery_instance_crn != null ? module.watson_discovery_crn_parser[0].region : null
 
@@ -56,9 +55,6 @@ locals {
   use_watson_discovery         = var.watson_discovery_instance_crn != null
   use_watsonx_machine_learning = (var.watsonx_machine_learning_instance_crn != null && var.watson_project_name != null) ? true : false
   use_elastic_index            = (var.elastic_instance_crn != null) ? true : false
-  use_watsonx_orchestrate      = var.watsonx_orchestrate_instance_crn != null
-  # The agent uses the Elastic index as its knowledge base
-  use_orchestrate_agent = local.use_watsonx_orchestrate && local.use_elastic_index
 
   cos_instance_name                = try("${local.prefix}-rag-sample-app-cos", "gen-ai-rag-sample-app-cos")
   cos_kms_new_key_name             = try("${local.prefix}-${var.cos_kms_new_key_name}", var.cos_kms_new_key_name)
@@ -324,19 +320,18 @@ removed {
   }
 }
 
-# watsonx Orchestrate agent and knowledge base
+# watsonx Orchestrate agent. The connection and the knowledge base on the Elastic index are created only when the Elastic instance is provided
 module "configure_watson_orchestrate" {
-  count                             = local.use_orchestrate_agent ? 1 : 0
   source                            = "../../modules/watson-orchestrate"
   watsonx_admin_api_key             = coalesce(var.watsonx_admin_api_key, var.ibmcloud_api_key)
   prefix                            = var.prefix
   watsonx_orchestrate_instance_guid = local.watsonx_orchestrate_instance_guid
   watsonx_orchestrate_region        = local.watsonx_orchestrate_instance_region
   watsonx_orchestrate_account_id    = local.watsonx_orchestrate_instance_account_id
-  agent_spec                        = file("${path.module}/artifacts/watsonx.Orchestrate/banking-agent.json")
+  agent_spec                        = file("${path.module}/artifacts/watsonx.Orchestrate/${local.use_elastic_index ? "banking-agent.json" : "banking-agent-no-knowledge-base.json"}")
   knowledge_base_spec               = file("${path.module}/artifacts/watsonx.Orchestrate/banking-knowledge-base.json")
   elastic_service_binding           = local.elastic_service_binding
-  elastic_index_name                = local.elastic_index_name
+  elastic_index_name                = local.use_elastic_index ? local.elastic_index_name : null
   elastic_field_mapping             = jsonencode(jsondecode(file("${path.module}/artifacts/Elasticsearch/elastic-index-schema.json")).schema_mapping)
   depends_on                        = [data.ibm_iam_auth_token.tokendata, module.configure_elastic_index]
 }
@@ -346,7 +341,6 @@ module "configure_watson_orchestrate" {
 
 # Update CI pipeline with Orchestrate instance CRN
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_instance_crn_pipeline_property_ci" {
-  count       = local.use_watsonx_orchestrate ? 1 : 0
   depends_on  = [local.cd_instance]
   provider    = ibm.ibm_resources
   name        = "watsonx_orchestrate_instance_crn"
@@ -357,7 +351,6 @@ resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_instance_crn_pip
 
 # Update CD pipeline with Orchestrate instance CRN
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_instance_crn_pipeline_property_cd" {
-  count       = local.use_watsonx_orchestrate ? 1 : 0
   depends_on  = [local.cd_instance]
   provider    = ibm.ibm_resources
   name        = "watsonx_orchestrate_instance_crn"
@@ -368,7 +361,6 @@ resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_instance_crn_pip
 
 # Update CI pipeline with Orchestrate instance region
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_region_pipeline_property_ci" {
-  count       = local.use_watsonx_orchestrate ? 1 : 0
   depends_on  = [local.cd_instance]
   provider    = ibm.ibm_resources
   name        = "watsonx_orchestrate_region"
@@ -379,7 +371,6 @@ resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_region_pipeline_
 
 # Update CD pipeline with Orchestrate instance region
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_region_pipeline_property_cd" {
-  count       = local.use_watsonx_orchestrate ? 1 : 0
   depends_on  = [local.cd_instance]
   provider    = ibm.ibm_resources
   name        = "watsonx_orchestrate_region"
@@ -425,46 +416,82 @@ resource "ibm_cd_tekton_pipeline_property" "application_flavor_pipeline_property
 
 # Update CI pipeline with Orchestrate agent ID
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_agent_id_pipeline_property_ci" {
-  count       = local.use_orchestrate_agent ? 1 : 0
   provider    = ibm.ibm_resources
   depends_on  = [local.cd_instance]
   name        = "watsonx_orchestrate_agent_id"
   pipeline_id = var.ci_pipeline_id
   type        = "text"
-  value       = module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_id
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_agent_id
 }
 
 # Update CD pipeline with Orchestrate agent ID
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_agent_id_pipeline_property_cd" {
-  count       = local.use_orchestrate_agent ? 1 : 0
   provider    = ibm.ibm_resources
   depends_on  = [local.cd_instance]
   name        = "watsonx_orchestrate_agent_id"
   pipeline_id = var.cd_pipeline_id
   type        = "text"
-  value       = module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_id
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_agent_id
 }
 
 # Update CI pipeline with Orchestrate agent environment ID
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_agent_environment_id_pipeline_property_ci" {
-  count       = local.use_orchestrate_agent ? 1 : 0
   provider    = ibm.ibm_resources
   depends_on  = [local.cd_instance]
   name        = "watsonx_orchestrate_agent_environment_id"
   pipeline_id = var.ci_pipeline_id
   type        = "text"
-  value       = module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_environment_id
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_agent_environment_id
 }
 
 # Update CD pipeline with Orchestrate agent environment ID
 resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_agent_environment_id_pipeline_property_cd" {
-  count       = local.use_orchestrate_agent ? 1 : 0
   provider    = ibm.ibm_resources
   depends_on  = [local.cd_instance]
   name        = "watsonx_orchestrate_agent_environment_id"
   pipeline_id = var.cd_pipeline_id
   type        = "text"
-  value       = module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_environment_id
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_agent_environment_id
+}
+
+# Update CI pipeline with Orchestrate orchestration ID
+resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_orchestration_id_pipeline_property_ci" {
+  provider    = ibm.ibm_resources
+  depends_on  = [local.cd_instance]
+  name        = "watsonx_orchestrate_orchestration_id"
+  pipeline_id = var.ci_pipeline_id
+  type        = "text"
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_orchestration_id
+}
+
+# Update CI pipeline with Orchestrate host URL
+resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_host_url_pipeline_property_ci" {
+  provider    = ibm.ibm_resources
+  depends_on  = [local.cd_instance]
+  name        = "watsonx_orchestrate_host_url"
+  pipeline_id = var.ci_pipeline_id
+  type        = "text"
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_host_url
+}
+
+# Update CD pipeline with Orchestrate orchestration ID
+resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_orchestration_id_pipeline_property_cd" {
+  provider    = ibm.ibm_resources
+  depends_on  = [local.cd_instance]
+  name        = "watsonx_orchestrate_orchestration_id"
+  pipeline_id = var.cd_pipeline_id
+  type        = "text"
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_orchestration_id
+}
+
+# Update CD pipeline with Orchestrate host URL
+resource "ibm_cd_tekton_pipeline_property" "watsonx_orchestrate_host_url_pipeline_property_cd" {
+  provider    = ibm.ibm_resources
+  depends_on  = [local.cd_instance]
+  name        = "watsonx_orchestrate_host_url"
+  pipeline_id = var.cd_pipeline_id
+  type        = "text"
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_host_url
 }
 
 # Update CI pipeline with public ingress subdomain
@@ -552,6 +579,8 @@ resource "null_resource" "ci_pipeline_run" {
     ibm_cd_tekton_pipeline_property.watsonx_orchestrate_agent_environment_id_pipeline_property_ci,
     ibm_cd_tekton_pipeline_property.watsonx_orchestrate_instance_crn_pipeline_property_ci,
     ibm_cd_tekton_pipeline_property.watsonx_orchestrate_region_pipeline_property_ci,
+    ibm_cd_tekton_pipeline_property.watsonx_orchestrate_orchestration_id_pipeline_property_ci,
+    ibm_cd_tekton_pipeline_property.watsonx_orchestrate_host_url_pipeline_property_ci,
     ibm_cd_tekton_pipeline_property.resource_group_name_pipeline_property_ci,
     ibm_cd_tekton_pipeline_property.application_flavor_pipeline_property_ci,
     ibm_cd_tekton_pipeline_property.cluster_public_ingress_subdomain_pipeline_property_ci,

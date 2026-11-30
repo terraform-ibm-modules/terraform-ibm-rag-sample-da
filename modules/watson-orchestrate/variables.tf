@@ -31,23 +31,27 @@ variable "agent_spec" {
 }
 
 variable "knowledge_base_spec" {
-  description = "Knowledge base configuration in JSON format: `description` and `conversational_search_tool` settings. The Elastic index connection is added by the module."
+  description = "Knowledge base configuration in JSON format: `description` and `conversational_search_tool` settings. The Elastic index connection is added by the module. Used only when `elastic_service_binding` is set."
   type        = string
+  default     = "{}"
 }
 
 variable "elastic_service_binding" {
-  description = "Endpoint and credentials for Elastic instance"
+  description = "Endpoint and credentials for the Elastic instance. When not set, only the agent is created, without a knowledge base."
   type = object({
     url            = string
     username       = string
     password       = string
     ca_data_base64 = string
   })
+  default   = null
+  sensitive = true
 }
 
 variable "elastic_index_name" {
-  description = "Elastic index name"
+  description = "Elastic index name. Used only when `elastic_service_binding` is set."
   type        = string
+  default     = null
 }
 
 variable "elastic_field_mapping" {

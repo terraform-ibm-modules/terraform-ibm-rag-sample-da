@@ -9,8 +9,8 @@ output "watsonx_orchestrate_agent_environment_id" {
 }
 
 output "watsonx_orchestrate_knowledge_base_id" {
-  value       = shell_script.watson_orchestrate.output.knowledge_base_id
-  description = "The ID of the watsonx Orchestrate knowledge base that's created."
+  value       = try(shell_script.watson_orchestrate.output.knowledge_base_id, "") != "" ? shell_script.watson_orchestrate.output.knowledge_base_id : null
+  description = "The ID of the watsonx Orchestrate knowledge base that's created. Null when no Elastic instance is configured."
 }
 
 output "watsonx_orchestrate_orchestration_id" {

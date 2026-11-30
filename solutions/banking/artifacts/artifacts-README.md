@@ -57,14 +57,17 @@ File: WatsonDiscoveryModel.sdumodel
 The RAG application pattern artifacts for watsonx Orchestrate are in the `watsonx.Orchestrate` folder:
 
 - `banking-agent.json` - description and instructions of the agent that drives the chat conversations
+- `banking-agent-no-knowledge-base.json` - the agent used when no Elastic instance is provided
 - `banking-knowledge-base.json` - knowledge base settings (generated messages, citation title). The Elastic index connection is added by the `watson-orchestrate` module
 
 The `watson-orchestrate` module creates them using the watsonx Orchestrate REST API with the Bearer Token of the administrative DA user (the API key is exchanged with the IAM endpoint):
 
-1. Create a connection with the Elastic endpoint, credentials and CA certificate
-2. Create the knowledge base that points to the Elastic index, and validate the connection
+1. Create a connection with the Elastic endpoint, credentials and CA certificate. The configuration and the credentials are set for both the draft and the live environment, because the deployed agent uses the live ones
+2. Create the knowledge base that points to the Elastic index, validate the connection and wait until the knowledge base is ready
 3. Create the agent that uses the knowledge base
 4. Deploy the agent to the live environment, and get the agent ID and the live environment ID for the web chat embed
+
+Steps 1 and 2 are skipped when no Elastic instance is provided.
 
 > Artifacts for watsonx Assistant (previous releases)
 
