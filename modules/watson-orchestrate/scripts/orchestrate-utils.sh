@@ -327,6 +327,8 @@ function ensure_knowledge_base() {
 
 # Waits for the knowledge base to be ready. The knowledge base is ready when it reports ready (true), or when the
 # status of its index is ready. An error status, an unexpected API response, or a timeout fails the deployment.
+# A knowledge base on an external index (Elasticsearch) may report neither ready nor an index status, because there is
+# no built-in index to build. In that case the timeout is not an error: only a reported state that is not ready fails.
 function wait_for_knowledge_base() {
     local ready="unknown"
     local status=""
@@ -353,6 +355,10 @@ function wait_for_knowledge_base() {
         fi
         sleep 2
     done
+    if [[ "$ready" == "unknown" && -z "$status" ]]; then
+        echo "Warning: the knowledge base does not report its readiness (external index), continuing" >&2
+        return 0
+    fi
     fail "Timed out waiting for the knowledge base to become ready (ready: $ready, index status: ${status:-not reported})"
 }
 

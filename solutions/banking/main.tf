@@ -320,6 +320,15 @@ removed {
   }
 }
 
+# protects Assistant resources belonging to older DA versions that used the root-level shell_script resource.
+removed {
+  from = shell_script.watson_assistant
+
+  lifecycle {
+    destroy = false
+  }
+}
+
 # watsonx Orchestrate agent. The connection and the knowledge base on the Elastic index are created only when the Elastic instance is provided
 module "configure_watson_orchestrate" {
   source                            = "../../modules/watson-orchestrate"
