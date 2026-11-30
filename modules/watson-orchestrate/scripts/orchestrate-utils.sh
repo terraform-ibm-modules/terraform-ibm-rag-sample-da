@@ -173,7 +173,7 @@ function has_owner_marker() {
     # $1 - API collection, $2 - ID
     api GET "/$1/$2"
     expect "Get $1/$2" 200
-    jq -e --arg marker "$OWNER_MARKER" '(.description // "") | contains($marker)' <<< "$BODY" > /dev/null
+    jq -e --arg marker "$OWNER_MARKER" '(.description // "") | endswith(" [" + $marker + "]")' <<< "$BODY" > /dev/null
 }
 
 # Decides which agent or knowledge base to update. Sets RESOLVED_ID to its ID, or to an empty string when it has to be created.
@@ -522,9 +522,10 @@ function apply_configuration() {
 }
 
 # Prints the current state. The state is compared with the one stored in Terraform:
-# - if the agent no longer exists, nothing is printed and the resource is removed from the state
-# - if anything the agent depends on is missing or does not match, the output differs, which makes Terraform run
-#   the update command to repair it
+# - if anything is missing or does not match (including the agent itself), the output has a "drift" field, which
+#   makes Terraform run the update command to repair it. The state is kept, because it holds the IDs of the knowledge
+#   base and the connection that are still owned by this deployment
+# - nothing is printed (the resource is removed from the state) only when the state has no agent ID
 function read_configuration() {
     local state
     state=$(cat)
@@ -542,26 +543,29 @@ function read_configuration() {
 
     local drift=""
     if ! resource_exists "/agents/$AGENT_ID" 404; then
-        exit 0
-    fi
-    if use_knowledge_base && ! jq -e --arg id "$KNOWLEDGE_BASE_ID" '(.knowledge_base // []) | index($id) != null' <<< "$BODY" > /dev/null; then
-        drift="$drift;the agent does not use the knowledge base"
-    fi
-
-    api GET "/agents/$AGENT_ID/environment"
-    expect "Get agent environments" 200
-    expect_json "Get agent environments"
-    local live
-    live=$(jq -c '[.[] | select(.name == "live")][0] // {}' <<< "$BODY")
-    if [[ -z "$(jq -r '.current_version // empty' <<< "$live")" ]]; then
-        drift="$drift;the agent is not deployed to the live environment"
-    fi
-    local live_environment_id
-    live_environment_id=$(jq -r '.id // empty' <<< "$live")
-    if [[ -z "$live_environment_id" ]]; then
-        drift="$drift;the live environment of the agent was not found"
+        # Keep the state: the update command creates the agent again and uses the knowledge base and the connection
+        # that are recorded in it
+        drift="$drift;the agent does not exist"
     else
-        AGENT_ENVIRONMENT_ID=$live_environment_id
+        if use_knowledge_base && ! jq -e --arg id "$KNOWLEDGE_BASE_ID" '(.knowledge_base // []) | index($id) != null' <<< "$BODY" > /dev/null; then
+            drift="$drift;the agent does not use the knowledge base"
+        fi
+
+        api GET "/agents/$AGENT_ID/environment"
+        expect "Get agent environments" 200
+        expect_json "Get agent environments"
+        local live
+        live=$(jq -c '[.[] | select(.name == "live")][0] // {}' <<< "$BODY")
+        if [[ -z "$(jq -r '.current_version // empty' <<< "$live")" ]]; then
+            drift="$drift;the agent is not deployed to the live environment"
+        fi
+        local live_environment_id
+        live_environment_id=$(jq -r '.id // empty' <<< "$live")
+        if [[ -z "$live_environment_id" ]]; then
+            drift="$drift;the live environment of the agent was not found"
+        else
+            AGENT_ENVIRONMENT_ID=$live_environment_id
+        fi
     fi
 
     if use_knowledge_base; then

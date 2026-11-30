@@ -16,6 +16,14 @@ locals {
 
 resource "random_uuid" "deployment_id" {}
 
+# The IDs stored in the state belong to one watsonx Orchestrate instance. When the instance changes, the update command
+# would look them up in the new instance and create new resources there, leaving the original ones unmanaged.
+# This resource forces the replacement of the configuration instead: the delete command runs against the previous
+# instance (its endpoint and credentials come from the state) before the resources are created in the new instance.
+resource "terraform_data" "orchestrate_instance" {
+  triggers_replace = local.orchestrate_api_url
+}
+
 resource "shell_script" "watson_orchestrate" {
   lifecycle_commands {
     create = <<-EOT
@@ -62,5 +70,10 @@ resource "shell_script" "watson_orchestrate" {
     IBMCLOUD_API_KEY = var.watsonx_admin_api_key
     ELASTIC_USERNAME = local.use_knowledge_base ? var.elastic_service_binding.username : ""
     ELASTIC_PASSWORD = local.use_knowledge_base ? var.elastic_service_binding.password : ""
+  }
+
+  # A change of the watsonx Orchestrate instance replaces the resource (see above)
+  lifecycle {
+    replace_triggered_by = [terraform_data.orchestrate_instance]
   }
 }

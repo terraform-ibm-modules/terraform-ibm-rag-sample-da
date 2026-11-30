@@ -79,30 +79,10 @@ function managed_query() {
     jq -nc --arg field "$MANAGED_BY_FIELD" --arg value "$MANAGED_BY_VALUE" '{"query": {"term": {($field): $value}}}'
 }
 
-# Removes the copies of the sample entries uploaded by previous releases of this module, which have no marker
-# and random IDs, so that they are not duplicated by the upload below.
-# A document is removed only if it has no marker and the same short text values as a sample entry.
-# Documents that were added by someone else are not touched.
-function remove_unmarked_sample_entries() {
-    local query
-    query=$(jq -c --arg field "$MANAGED_BY_FIELD" \
-        '{"query": {"bool": {
-            "must_not": [{"exists": {"field": $field}}],
-            "should": [.[] | {"bool": {"filter": [to_entries[] | select((.value | type) == "string" and (.value | length) <= 256) | {"term": {(.key + ".keyword"): .value}}]}}],
-            "minimum_should_match": 1}}}' < "$ELASTIC_ENTRIES_FILE")
-    local OUTPUT
-    OUTPUT=$(elastic_request POST "$ELASTIC_INDEX_NAME/_delete_by_query?conflicts=proceed&refresh=true" "$query")
-    check_error "$OUTPUT"
-    if [[ ! $(echo "$OUTPUT" | jq -r '.failures | length') == "0" ]]; then
-        echo "$OUTPUT"
-        exit 1
-    fi
-}
-
+# Note: documents uploaded by previous releases have no marker and random IDs, so there is no reliable way to tell
+# them from documents added by someone else. They are never removed automatically (see artifacts/Elasticsearch/README.md).
 function create_index_entries() {
     local OUTPUT
-
-    remove_unmarked_sample_entries
 
     # The documents have deterministic IDs, so uploading them again replaces them instead of adding duplicates
     OUTPUT=$(curl -LsS --connect-timeout 30 --max-time 300 -X POST --location "$ELASTIC_URL/$ELASTIC_INDEX_NAME/_bulk?refresh=wait_for" \
