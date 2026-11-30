@@ -22,3 +22,8 @@ output "watsonx_orchestrate_host_url" {
   value       = "https://${var.watsonx_orchestrate_region}.watson-orchestrate.cloud.ibm.com"
   description = "The host URL to use in the watsonx Orchestrate web chat embed."
 }
+
+output "watsonx_orchestrate_api_url" {
+  value       = local.orchestrate_api_url
+  description = "The watsonx Orchestrate REST API base URL."
+}

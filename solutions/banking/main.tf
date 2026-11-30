@@ -310,7 +310,6 @@ module "configure_elastic_index" {
   depends_on                 = [data.ibm_iam_auth_token.tokendata, time_sleep.wait_for_elasticsearch]
 }
 
-# The watsonx Assistant module has been replaced by watsonx Orchestrate in this DA.
 # The removed block drops the previously provisioned Assistant resources from the state without
 # destroying them, so upgrading does not call the Assistant APIs (the Assistant instance may no longer exist).
 removed {

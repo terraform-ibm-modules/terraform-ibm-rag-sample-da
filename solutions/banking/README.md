@@ -8,11 +8,18 @@ Deployable Architecture for Watsonx generative AI customer care application and 
 * `elastic_instance_crn` - if provided, the following resources will be provisioned:
   * New index in the Elastic DB
   * Sample data from [bank loan FAQs](artifacts/Elasticsearch/bank-loan-faqs.json) uploaded into the index (can be skipped if `elastic_upload_sample_data = false` ). The documents are marked with a `managed_by` field and have deterministic IDs. Only these documents are counted and removed by the DA, other documents in the same index are never deleted.
-  * A connection and a knowledge base in the watsonx Orchestrate instance. The knowledge base is pointed to the Elastic index with the specified credentials (needs Elastic service credentials `wxasst_db_user`). The credentials (`wxasst_db_user`) are used both to perform Elastic actions from terraform and to be stored in the watsonx Orchestrate connection, for both the draft and the live environment. The agent answers using the knowledge base.
-  * The [agent](artifacts/watsonx.Orchestrate/banking-agent.json) and the [knowledge base](artifacts/watsonx.Orchestrate/banking-knowledge-base.json) settings can be adjusted in the artifacts. These replace the watsonx Assistant search skill and [action skill](artifacts/watsonx.Assistant/wxa-conv-srch-es-v1.json) used in previous releases.
+  * A connection and a knowledge base in the watsonx Orchestrate instance. The knowledge base is pointed to the Elastic index with the specified credentials (needs Elastic service credentials `wx_orch_db_user`). The credentials (`wx_orch_db_user`) are used both to perform Elastic actions from terraform and to be stored in the watsonx Orchestrate connection, for both the draft and the live environment. The agent answers using the knowledge base.
+  * The [agent](artifacts/watsonx.Orchestrate/banking-agent.json)
+    and [knowledge base](artifacts/watsonx.Orchestrate/banking-knowledge-base.json)
+    configurations can be customized using the provided artifacts.
   * Without `elastic_instance_crn` the agent is still created, but without a knowledge base. It uses the [instructions without a knowledge base](artifacts/watsonx.Orchestrate/banking-agent-no-knowledge-base.json) and can not answer product questions.
 
-The watsonx Orchestrate agent ID and agent environment ID are provided to the CI and CD pipelines as the `watsonx_orchestrate_agent_id` and `watsonx_orchestrate_agent_environment_id` properties, together with `watsonx_orchestrate_instance_crn`, `watsonx_orchestrate_region`, `watsonx_orchestrate_orchestration_id` and `watsonx_orchestrate_host_url`. The same values are available in the `watsonx_orchestrate_web_chat_embed` output, which also has the `deploymentPlatform` (`ibmcloud`) of the embedded chat. The application has to use the watsonx Orchestrate web chat embed instead of the watsonx Assistant web chat. If you are upgrading from a release that used watsonx Assistant, see the [migration guide](../../MIGRATION.md).
+The application uses the watsonx Orchestrate web chat
+configuration available in the
+`watsonx_orchestrate_web_chat_embed` output.
+
+For existing deployments, see the migration instructions
+in the release notes.
 
 ## watsonx Orchestrate resources and ownership
 

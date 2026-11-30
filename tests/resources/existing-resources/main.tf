@@ -52,7 +52,7 @@ module "elasticsearch" {
       "endpoint" : "public"
     },
     {
-      "name" : "wxasst_db_user",
+      "name" : "wx_orch_db_user",
       "role" : "Editor",
       "endpoint" : "public"
     },

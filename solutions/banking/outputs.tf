@@ -9,8 +9,8 @@ output "watsonx_project_url" {
 }
 
 output "watsonx_orchestrate_api_url" {
-  description = "watsonx Orchestrate API URL."
-  value       = "https://api.${local.watsonx_orchestrate_instance_region}.watson-orchestrate.cloud.ibm.com/instances/${local.watsonx_orchestrate_instance_guid}"
+  description = "The watsonx Orchestrate REST API base URL."
+  value       = module.configure_watson_orchestrate.watsonx_orchestrate_api_url
 }
 
 output "watson_discovery_api_url" {

@@ -25,28 +25,15 @@ resource "shell_script" "elastic_index_entries" {
   count      = var.elastic_index_entries_file != null ? 1 : 0
   depends_on = [elasticstack_elasticsearch_index.sample_index]
   lifecycle_commands {
-    create = <<-EOT
-      set -e
-      source ./${path.module}/scripts/elastic-index-utils.sh
-      create_index_entries
-    EOT
+    create = "bash ${path.module}/scripts/lifecycle-ops.sh create"
     # read must return the same JSON shape as create (the entry count). The provider compares it
     # with the output stored in state and marks the resource "dirty" (forces re-create) if they differ.
-    read   = <<-EOT
-      set -e
-      source ./${path.module}/scripts/elastic-index-utils.sh
-      read_index_entries
-    EOT
-    delete = <<-EOT
-      set -e
-      source ./${path.module}/scripts/elastic-index-utils.sh
-      delete_index_entries
-    EOT
+    read   = "bash ${path.module}/scripts/lifecycle-ops.sh read"
+    delete = "bash ${path.module}/scripts/lifecycle-ops.sh delete"
   }
 
   environment = {
     ELASTIC_URL          = var.elastic_service_binding.url
-    ELASTIC_CACERT       = var.elastic_service_binding.ca_data_base64
     ELASTIC_INDEX_NAME   = urlencode(elasticstack_elasticsearch_index.sample_index.name)
     ELASTIC_INDEX_ID     = elasticstack_elasticsearch_index.sample_index.id # Add dependency to force upload on index recreate
     ELASTIC_ENTRIES_FILE = var.elastic_index_entries_file
@@ -55,6 +42,7 @@ resource "shell_script" "elastic_index_entries" {
 
   sensitive_environment = {
     ELASTIC_AUTH_BASE64 = local.elastic_auth_base64
+    ELASTIC_CACERT      = var.elastic_service_binding.ca_data_base64
   }
 
   # Change in credentials should not trigger re-create.

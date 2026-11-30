@@ -9,8 +9,8 @@ locals {
   orchestrate_api_url = "https://api.${var.watsonx_orchestrate_region}.watson-orchestrate.cloud.ibm.com/instances/${var.watsonx_orchestrate_instance_guid}/v1/orchestrate"
 }
 
-# Note: the watsonx Orchestrate instance is configured using the same REST API that the orchestrate ADK CLI uses.
-# The watsonx Assistant v1/v2 APIs used before are not available for watsonx Orchestrate instances.
+# Note: watsonx Orchestrate is configured using the REST API
+# used by the Orchestrate ADK CLI.
 # The Elastic CA certificate has to be passed to Orchestrate, which restapi provider can not do,
 # therefore the APIs are called from shell_script.
 
@@ -26,27 +26,11 @@ resource "terraform_data" "orchestrate_instance" {
 
 resource "shell_script" "watson_orchestrate" {
   lifecycle_commands {
-    create = <<-EOT
-      set -e
-      source ./${path.module}/scripts/orchestrate-utils.sh
-      apply_configuration create
-    EOT
+    create = "bash ${path.module}/scripts/lifecycle-ops.sh create"
     # The IDs of the resources stored in the state are passed to update, read and delete on stdin
-    update = <<-EOT
-      set -e
-      source ./${path.module}/scripts/orchestrate-utils.sh
-      apply_configuration update
-    EOT
-    read   = <<-EOT
-      set -e
-      source ./${path.module}/scripts/orchestrate-utils.sh
-      read_configuration
-    EOT
-    delete = <<-EOT
-      set -e
-      source ./${path.module}/scripts/orchestrate-utils.sh
-      destroy_configuration
-    EOT
+    update = "bash ${path.module}/scripts/lifecycle-ops.sh update"
+    read   = "bash ${path.module}/scripts/lifecycle-ops.sh read"
+    delete = "bash ${path.module}/scripts/lifecycle-ops.sh delete"
   }
 
   environment = {
@@ -59,7 +43,6 @@ resource "shell_script" "watson_orchestrate" {
     KNOWLEDGE_BASE_NAME   = local.knowledge_base_name
     KNOWLEDGE_BASE_SPEC   = var.knowledge_base_spec
     ELASTIC_URL           = local.use_knowledge_base ? var.elastic_service_binding.url : ""
-    ELASTIC_CACERT        = local.use_knowledge_base ? var.elastic_service_binding.ca_data_base64 : ""
     ELASTIC_INDEX_NAME    = var.elastic_index_name != null ? var.elastic_index_name : ""
     ELASTIC_FIELD_MAPPING = var.elastic_field_mapping
   }
@@ -70,6 +53,7 @@ resource "shell_script" "watson_orchestrate" {
     IBMCLOUD_API_KEY = var.watsonx_admin_api_key
     ELASTIC_USERNAME = local.use_knowledge_base ? var.elastic_service_binding.username : ""
     ELASTIC_PASSWORD = local.use_knowledge_base ? var.elastic_service_binding.password : ""
+    ELASTIC_CACERT   = local.use_knowledge_base ? var.elastic_service_binding.ca_data_base64 : ""
   }
 
   # A change of the watsonx Orchestrate instance replaces the resource (see above)

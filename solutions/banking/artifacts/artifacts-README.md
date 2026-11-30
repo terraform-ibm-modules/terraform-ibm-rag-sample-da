@@ -58,9 +58,9 @@ The RAG application pattern artifacts for watsonx Orchestrate are in the `watson
 
 - `banking-agent.json` - description and instructions of the agent that drives the chat conversations
 - `banking-agent-no-knowledge-base.json` - the agent used when no Elastic instance is provided
-- `banking-knowledge-base.json` - knowledge base settings (generated messages, citation title). The Elastic index connection is added by the `watson-orchestrate` module
+- `banking-knowledge-base.json` - knowledge base settings (generated messages, citation title). The Elastic index connection is added by the [`watson-orchestrate`](../../../modules/watson-orchestrate) module
 
-The `watson-orchestrate` module creates them using the watsonx Orchestrate REST API with the Bearer Token of the administrative DA user (the API key is exchanged with the IAM endpoint):
+The [`watson-orchestrate`](../../../modules/watson-orchestrate) module creates them using the watsonx Orchestrate REST API with the Bearer Token of the administrative DA user (the API key is exchanged with the IAM endpoint):
 
 1. Create a connection with the Elastic endpoint, credentials and CA certificate. The configuration and the credentials are set for both the draft and the live environment, because the deployed agent uses the live ones
 2. Create the knowledge base that points to the Elastic index, validate the connection and wait until the knowledge base is ready
@@ -68,9 +68,5 @@ The `watson-orchestrate` module creates them using the watsonx Orchestrate REST 
 4. Deploy the agent to the live environment, and get the agent ID and the live environment ID for the web chat embed
 
 Steps 1 and 2 are skipped when no Elastic instance is provided.
-
-> Artifacts for watsonx Assistant (previous releases)
-
-The `watsonx.Assistant` folder keeps the action skill exports used by previous releases (`wxa-conv-srch-es-v1.json`, `cc-bank-loan-v1-action.json`). They are not deployed. They document the previous conversation flows, and can be imported into an Assistant created manually in the watsonx Orchestrate Assistant builder. The watsonx Assistant APIs can't be used with watsonx Orchestrate instances.
 
 The Elastic index artifacts (field mapping and sample FAQ data) are in the `Elasticsearch` folder.
