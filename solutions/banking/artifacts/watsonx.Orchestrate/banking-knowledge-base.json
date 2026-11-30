@@ -1,0 +1,17 @@
+{
+    "description": "Bank loan FAQs stored in the Elasticsearch index created by the deployable architecture.",
+    "conversational_search_tool": {
+        "language": "en",
+        "query_source": "Agent",
+        "agent_query_description": "The customer question to search for in the bank loan FAQ knowledge base",
+        "generation": {
+            "enabled": true,
+            "idk_message": "I searched my knowledge base, but did not find anything related to your query",
+            "display_text_no_results_found": "I searched my knowledge base, but did not find anything related to your query",
+            "display_text_connectivity_issue": "I might have information related to your query to share, but am unable to connect to my knowledge base at the moment"
+        },
+        "citations": {
+            "citation_title": "How do we know?"
+        }
+    }
+}

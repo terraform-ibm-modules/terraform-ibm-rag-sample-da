@@ -1,5 +1,6 @@
 variable "elastic_service_binding" {
   description = "Elastic ICD instance credentials"
+  sensitive   = true
   type = object({
     url            = string
     username       = string

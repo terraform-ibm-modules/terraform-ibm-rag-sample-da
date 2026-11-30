@@ -8,9 +8,9 @@ output "watsonx_project_url" {
   value       = local.use_watsonx_machine_learning ? "${local.watsonx_project_base_url}/projects/${module.configure_wml_project[0].watsonx_project_id}" : null
 }
 
-output "watsonx_assistant_api_url" {
-  description = "watsonx Assistant URL."
-  value       = "https:${local.watsonx_assistant_url}"
+output "watsonx_orchestrate_api_url" {
+  description = "watsonx Orchestrate API URL."
+  value       = local.use_watsonx_orchestrate ? "https://api.${local.watsonx_orchestrate_instance_region}.watson-orchestrate.cloud.ibm.com/instances/${local.watsonx_orchestrate_instance_guid}" : null
 }
 
 output "watson_discovery_api_url" {
@@ -23,24 +23,30 @@ output "cos_instance_crn" {
   value       = local.use_watsonx_machine_learning ? module.configure_wml_project[0].watson_ml_cos_instance.cos_instance_crn : null
 }
 
-output "watsonx_assistant_integration_id" {
-  description = "watsonx Assistant integration ID."
-  value       = module.configure_watson_assistant.watsonx_assistant_integration_id
+output "watsonx_orchestrate_agent_id" {
+  description = "watsonx Orchestrate agent ID."
+  value       = local.use_orchestrate_agent ? module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_id : null
 }
 
-output "watsonx_assistant_environment" {
-  description = "watsonx Assistant target environment."
-  value       = module.configure_watson_assistant.watsonx_assistant_environment
+output "watsonx_orchestrate_agent_environment_id" {
+  description = "ID of the live environment of the watsonx Orchestrate agent."
+  value       = local.use_orchestrate_agent ? module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_environment_id : null
+}
+
+output "watsonx_orchestrate_web_chat_embed" {
+  description = "Values to use in the watsonx Orchestrate web chat embed of the application."
+  value = local.use_orchestrate_agent ? {
+    orchestrationID    = module.configure_watson_orchestrate[0].watsonx_orchestrate_orchestration_id
+    hostURL            = module.configure_watson_orchestrate[0].watsonx_orchestrate_host_url
+    crn                = var.watsonx_orchestrate_instance_crn
+    agentId            = module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_id
+    agentEnvironmentId = module.configure_watson_orchestrate[0].watsonx_orchestrate_agent_environment_id
+  } : null
 }
 
 output "watson_discovery_project_id" {
   description = "Watson Discovery Project ID."
   value       = local.use_watson_discovery ? module.configure_discovery_project[0].watson_discovery_project_id : null
-}
-
-output "watsonx_assistant_skills_status" {
-  description = "watsonx Assistant skills status"
-  value       = module.configure_watson_assistant.watsonx_assistant_skills_status
 }
 
 output "elastic_collection_count" {

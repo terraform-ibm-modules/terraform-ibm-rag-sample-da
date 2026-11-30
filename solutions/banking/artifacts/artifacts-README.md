@@ -27,7 +27,7 @@ https://cloud.ibm.com/docs/account?topic=account-iamtoken_from_apikey
 > Artifacts for Watson Discovery
 
 The RAG application pattern artifacts include documents uploaded andindexed in Watson Discovery. Content/passages from these documents
-is retrieved by the watsonx Assistant custom extension.
+is retrieved by the custom extension of the application.
 
 APIs are needed to create the Watson Discovery artifacts.
 
@@ -52,29 +52,22 @@ File: WatsonDiscoveryModel.sdumodel
 
 
 
-> Artifacts for watsonx Assistant
+> Artifacts for watsonx Orchestrate
 
-The RAG application pattern artifacts include the watsonx Assistant action skill configuration that drives the chat conversations, custom extensions that makes queries to Watson Discovery to retrieve content, to watsonx.ai Prompt Template deployment for inferencing, and web chat interface the enables the chat interface.
+The RAG application pattern artifacts for watsonx Orchestrate are in the `watsonx.Orchestrate` folder:
 
-APIs are needed to create the watsonx Assistant artifacts. The watsonx APIs can use the Bearer Token of the administrative DA user or the "application owner" user. This user was created earlier and the API key stored in Secrets Manager. Use the API key to get Bearer Token from IAM endpoint. Use the Bearer Token to call the APIs.
+- `banking-agent.json` - description and instructions of the agent that drives the chat conversations
+- `banking-knowledge-base.json` - knowledge base settings (generated messages, citation title). The Elastic index connection is added by the `watson-orchestrate` module
 
-1.	Create assistant (workspace/project)
-- https://cloud.ibm.com/apidocs/assistant-v2#createassistant
-- Assistant name: cc-bank-loan-demo-v1
+The `watson-orchestrate` module creates them using the watsonx Orchestrate REST API with the Bearer Token of the administrative DA user (the API key is exchanged with the IAM endpoint):
 
-2. Create/import custom extension for Watson Discovery from the OpenAI json file
-- JSON File: watson-discovery-custom-ext-api-query-openapi.json
-- Extension name : watson-discovery-custom-ext-v1
+1. Create a connection with the Elastic endpoint, credentials and CA certificate
+2. Create the knowledge base that points to the Elastic index, and validate the connection
+3. Create the agent that uses the knowledge base
+4. Deploy the agent to the live environment, and get the agent ID and the live environment ID for the web chat embed
 
-3. Create/import custom extension for watsonx.ai from the OpenAI json file
-- JSON File: watsonx-custom-ext-api-call.openapi.json
-- Extension name: wx-ai-custom-ext-v1
+> Artifacts for watsonx Assistant (previous releases)
 
-Currently 2 and 3  are manual steps from watsonx Assistant UI. API details TBD.
+The `watsonx.Assistant` folder keeps the action skill exports used by previous releases (`wxa-conv-srch-es-v1.json`, `cc-bank-loan-v1-action.json`). They are not deployed. They document the previous conversation flows, and can be imported into an Assistant created manually in the watsonx Orchestrate Assistant builder. The watsonx Assistant APIs can't be used with watsonx Orchestrate instances.
 
-4. Create/import RAG pattern action skill from the action json file
-- https://cloud.ibm.com/apidocs/assistant-v2#importskills
-- JSON File: cc-bank-loan-v1-action.json
-
-5. Get assistant environment details, integration id etc. for web chat interface
-- https://cloud.ibm.com/apidocs/assistant-v2#getenvironment
+The Elastic index artifacts (field mapping and sample FAQ data) are in the `Elasticsearch` folder.
