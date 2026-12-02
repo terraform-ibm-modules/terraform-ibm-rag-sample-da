@@ -155,6 +155,8 @@ func setupOptions(t *testing.T, prefix string, existingTerraformOptions *terrafo
 }
 
 func TestRunBankingSolutions(t *testing.T) {
+	// This DA has been deprecated
+	t.skip() 
 	t.Parallel()
 
 	// ------------------------------------------------------------------------------------
@@ -223,6 +225,8 @@ func TestRunBankingSolutions(t *testing.T) {
 }
 
 func TestRunUpgradeExample(t *testing.T) {
+	// This DA has been deprecated
+	t.Skip()
 	t.Parallel()
 
 	prefix := fmt.Sprintf("rag-upgr-%s", strings.ToLower(random.UniqueID()))
