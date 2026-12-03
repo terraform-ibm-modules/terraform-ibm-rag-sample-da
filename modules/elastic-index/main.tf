@@ -14,10 +14,8 @@ resource "elasticstack_elasticsearch_index" "sample_index" {
 
 ## Upload sample data entries
 
-/*
 # Note: Elastic uses CA certificate for connection, and restapi does not have an option to specify that
 # Therefore the Elastic APIs are used from shell_script
-*/
 
 resource "shell_script" "elastic_index_entries" {
   count      = var.elastic_index_entries_file != null ? 1 : 0

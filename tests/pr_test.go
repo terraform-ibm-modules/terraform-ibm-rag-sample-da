@@ -156,7 +156,7 @@ func setupOptions(t *testing.T, prefix string, existingTerraformOptions *terrafo
 
 func TestRunBankingSolutions(t *testing.T) {
 	// This DA has been deprecated
-	t.skip() 
+	t.Skip("This DA has been deprecated")
 	t.Parallel()
 
 	// ------------------------------------------------------------------------------------
